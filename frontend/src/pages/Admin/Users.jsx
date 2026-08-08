@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import {
   fetchAdminUsers,
+  fetchCurrentAdminUser,
   updateAdminUserRole,
   updateAdminUserStatus,
   deleteAdminUser,
@@ -55,8 +56,7 @@ function formatLabel(value) {
 export default function Users() {
   const { user, isLoaded } = useUser();
 
-  const currentRole = normalizeRole(user?.publicMetadata?.role);
-
+  const [currentRole, setCurrentRole] = useState("guest");
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("all");
   const [status, setStatus] = useState("all");
@@ -93,6 +93,26 @@ export default function Users() {
   };
 
   useEffect(() => {
+    async function loadUserData() {
+      if (!isLoaded) return;
+
+      const clerkId = user?.id;
+
+      if (!clerkId) {
+        setCurrentRole("guest");
+        return;
+      }
+
+      try {
+        const data = await fetchCurrentAdminUser(clerkId);
+        setCurrentRole(normalizeRole(data?.role));
+      } catch (err) {
+        console.error("Failed to load current admin user:", err);
+        setCurrentRole("guest");
+      }
+    }
+
+    loadUserData();
     fetchUsers();
 
     const intervalId = setInterval(fetchUsers, 5000);
